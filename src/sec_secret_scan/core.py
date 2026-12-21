@@ -10,11 +10,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PATTERNS = {
-    "aws_access_key": re.compile(r"AKIA[0-9A-Z]{16}"),
+    "aws_access_key": re.compile(r"(?:AKIA|ASIA)[0-9A-Z]{16}"),
     "github_token": re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}"),
     "openai_key": re.compile(r"sk-(?:proj-)?[A-Za-z0-9_-]{20,}"),
     "slack_token": re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"),
-    "private_key": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    "private_key": re.compile(
+        r"-----BEGIN (?:RSA |DSA |EC |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----"
+    ),
     "jwt": re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
     "generic_assignment": re.compile(
         r"(?i)\b(?:api[_-]?key|secret|token|password)\b\s*[:=]\s*['\"][^'\"]{8,}['\"]"
@@ -136,7 +138,7 @@ def scan_path(root, allowlist=()):
     files = [base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file())
     findings = []
     for path in files:
-        if any(part in SKIP_DIRS for part in path.parts):
+        if path.is_symlink() or any(part in SKIP_DIRS for part in path.parts):
             continue
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
